@@ -1,0 +1,8 @@
+services:
+  netcheck:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      NETCHECK_SERVER_NAME: ${NETCHECK_SERVER_NAME:-This server}
