@@ -1,0 +1,9 @@
+{
+  "name": "netcheck-web-tests",
+  "private": true,
+  "type": "module",
+  "description": "Unit tests for the browser code. Node is only needed to run these tests, not to run the site.",
+  "scripts": {
+    "test": "node --test \"web-tests/*.test.js\""
+  }
+}

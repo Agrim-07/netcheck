@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetCheck · Internet speed test</title>
+  <meta name="description" content="Check your ping, jitter, download and upload speed, packet loss and IP address.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%235B3DF5'/%3E%3C/svg%3E">
+  <script src="js/theme-init.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <noscript><p class="noscript">This speed test needs JavaScript turned on to measure your connection.</p></noscript>
+
+  <div class="split" id="main-view">
+    <section class="panel" aria-label="Run the test">
+      <p class="brand">NetCheck</p>
+
+      <div class="run-area">
+        <button class="run-button" id="run-button" type="button" aria-label="Run the speed test">
+          <span class="run-button__label" id="run-label">Run test</span>
+        </button>
+        <h2 class="run-title" id="status-title">Ready when you are</h2>
+        <p class="run-text" id="status-text" aria-live="polite"></p>
+      </div>
+
+      <div class="ip-block">
+        <p class="eyebrow">Your IP</p>
+        <p class="ip-block__value" id="ip-value">Checking…</p>
+        <p class="ip-block__meta" id="ip-meta"></p>
+      </div>
+    </section>
+
+    <main class="results">
+      <header class="results__header">
+        <div>
+          <h1 tabindex="-1">Results</h1>
+          <p class="muted" id="results-subtitle">Press Run test to start.</p>
+        </div>
+        <div class="theme-toggle" role="group" aria-label="Colour theme">
+          <button type="button" data-theme-choice="light">Light</button>
+          <button type="button" data-theme-choice="dark">Dark</button>
+        </div>
+      </header>
+
+      <ul class="metric-list" id="metric-list" aria-label="Results"></ul>
+
+      <div class="good-for">
+        <p class="eyebrow">Good for</p>
+        <ul class="chips" id="good-for">
+          <li class="chip chip--empty">Run the test to see</li>
+        </ul>
+      </div>
+
+      <button class="secondary-button more-info" id="more-info" type="button" disabled>More info</button>
+    </main>
+  </div>
+
+  <div class="dashboard" id="details-view" hidden>
+    <header class="dashboard__header">
+      <div>
+        <h1 tabindex="-1">Connection details</h1>
+        <p class="muted" id="details-subtitle"></p>
+      </div>
+      <div class="dashboard__actions">
+        <div class="theme-toggle" role="group" aria-label="Colour theme">
+          <button type="button" data-theme-choice="light">Light</button>
+          <button type="button" data-theme-choice="dark">Dark</button>
+        </div>
+        <button class="primary-button" id="back-button" type="button">Back</button>
+      </div>
+    </header>
+
+    <div class="dashboard__body">
+      <div class="dashboard__main">
+        <ul class="card-grid" id="detail-cards" aria-label="All results"></ul>
+        <section class="card chart-card" aria-labelledby="chart-title">
+          <div class="card__head">
+            <h2 id="chart-title">Speed during the test</h2>
+            <ul class="legend">
+              <li class="legend__item legend__item--download">Download</li>
+              <li class="legend__item legend__item--upload">Upload</li>
+            </ul>
+          </div>
+          <canvas class="chart" id="speed-chart" role="img" aria-label="Line chart of download and upload speed during the test"></canvas>
+        </section>
+      </div>
+
+      <aside class="dashboard__side">
+        <section class="card" aria-labelledby="facts-title">
+          <h2 id="facts-title">Your connection</h2>
+          <dl class="facts" id="connection-facts"></dl>
+        </section>
+        <section class="card" aria-labelledby="quality-title">
+          <h2 id="quality-title">Good for</h2>
+          <ul class="quality-list" id="quality-list"></ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

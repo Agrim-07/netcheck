@@ -1,0 +1,31 @@
+/** Talks to the NetCheck server. All test traffic goes through here. */
+export class SpeedTestApi {
+  #base;
+
+  constructor(base = '/api') {
+    this.#base = base;
+  }
+
+  async ping(signal) {
+    const response = await fetch(`${this.#base}/ping`, { cache: 'no-store', signal });
+    if (!response.ok) {
+      throw new Error(`Ping failed with status ${response.status}`);
+    }
+  }
+
+  downloadUrl(bytes) {
+    return `${this.#base}/download?bytes=${Math.round(bytes)}`;
+  }
+
+  uploadUrl() {
+    return `${this.#base}/upload`;
+  }
+
+  async connectionInfo() {
+    const response = await fetch(`${this.#base}/info`, { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`Connection info failed with status ${response.status}`);
+    }
+    return response.json();
+  }
+}
