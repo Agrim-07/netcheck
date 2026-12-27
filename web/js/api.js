@@ -1,8 +1,11 @@
-/** Talks to the NetCheck server. All test traffic goes through here. */
+/**
+ * Talks to the NetCheck server. All test traffic goes through here. The address is relative to the
+ * page, so NetCheck also works under a path such as https://example.com/netcheck/.
+ */
 export class SpeedTestApi {
   #base;
 
-  constructor(base = '/api') {
+  constructor(base = 'api') {
     this.#base = base;
   }
 

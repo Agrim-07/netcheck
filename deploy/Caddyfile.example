@@ -1,0 +1,8 @@
+# NetCheck behind Caddy, under a path of a site you already run.
+# Set NETCHECK_TRUST_PROXY=true so visitors show with their own IP address.
+example.com {
+	redir /netcheck /netcheck/
+	handle_path /netcheck/* {
+		reverse_proxy netcheck:8080
+	}
+}

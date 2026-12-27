@@ -1,5 +1,7 @@
 # NetCheck
 
+**Live demo:** https://ds-sim.centralindia.cloudapp.azure.com/netcheck/
+
 A lightweight internet speed test. Open the page, press **Run test**, and it measures:
 
 - **Ping** (median round trip) and **jitter** (how much ping moves around)
@@ -69,6 +71,9 @@ On Windows PowerShell: `$env:NETCHECK_SERVER_NAME="Mumbai, IN"; java -jar target
 
 **Behind nginx or a load balancer**, set `NETCHECK_TRUST_PROXY=true`, otherwise every visitor shows
 the proxy's IP. Only turn it on behind a proxy you control, because anyone can send that header.
+
+`deploy/Caddyfile.example` shows the Caddy setup for serving it under a path. CI publishes a ready
+image: `ghcr.io/agrim-07/netcheck:latest`.
 
 **Data budgets** keep the hosting bill predictable. Hosting providers charge for data sent, so an
 open download endpoint could be called in a loop. Each client (an IPv4 address or an IPv6 /64
