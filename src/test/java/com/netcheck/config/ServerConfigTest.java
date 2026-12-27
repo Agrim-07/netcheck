@@ -36,7 +36,9 @@ class ServerConfigTest {
                 ServerConfig.GEO_LOOKUP, "false",
                 ServerConfig.SERVER_NAME, "Mumbai",
                 ServerConfig.MAX_DOWNLOAD, "1000",
-                ServerConfig.MAX_UPLOAD, "2000"));
+                ServerConfig.MAX_UPLOAD, "2000",
+                ServerConfig.CLIENT_PER_HOUR, "3000",
+                ServerConfig.SERVER_PER_DAY, "4000"));
 
         assertEquals(9000, config.port());
         assertTrue(config.trustProxy());
@@ -44,6 +46,8 @@ class ServerConfigTest {
         assertEquals("Mumbai", config.serverName());
         assertEquals(1000, config.maxDownloadBytes());
         assertEquals(2000, config.maxUploadBytes());
+        assertEquals(3000, config.clientBytesPerHour());
+        assertEquals(4000, config.serverBytesPerDay());
     }
 
     @Test

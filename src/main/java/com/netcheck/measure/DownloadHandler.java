@@ -5,7 +5,6 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.util.OptionalLong;
 
 /**
@@ -20,10 +19,12 @@ public final class DownloadHandler implements HttpHandler {
 
     private final Payload payload;
     private final long maxBytes;
+    private final TransferGate gate;
 
-    public DownloadHandler(Payload payload, long maxBytes) {
+    public DownloadHandler(Payload payload, long maxBytes, TransferGate gate) {
         this.payload = payload;
         this.maxBytes = maxBytes;
+        this.gate = gate;
     }
 
     @Override
@@ -34,11 +35,21 @@ public final class DownloadHandler implements HttpHandler {
                 exchange.sendResponseHeaders(BAD_REQUEST, NO_BODY);
                 return;
             }
-            exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
-            exchange.sendResponseHeaders(OK, size.getAsLong());
-            try (OutputStream out = exchange.getResponseBody()) {
-                payload.writeTo(out, size.getAsLong());
+            if (gate.admit(exchange, size.getAsLong())) {
+                stream(exchange, size.getAsLong());
             }
+        }
+    }
+
+    private void stream(HttpExchange exchange, long bytes) throws IOException {
+        CountingOutputStream out = new CountingOutputStream(exchange.getResponseBody());
+        try {
+            exchange.getResponseHeaders().set("Content-Type", "application/octet-stream");
+            exchange.sendResponseHeaders(OK, bytes);
+            payload.writeTo(out, bytes);
+            out.close();
+        } finally {
+            gate.refund(exchange, bytes - out.count());
         }
     }
 

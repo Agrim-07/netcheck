@@ -4,9 +4,11 @@ import com.netcheck.config.ServerConfig;
 import com.netcheck.info.ClientIpResolver;
 import com.netcheck.info.ConnectionInfoHandler;
 import com.netcheck.info.GeoLookup;
+import com.netcheck.limit.TransferLimiter;
 import com.netcheck.measure.DownloadHandler;
 import com.netcheck.measure.Payload;
 import com.netcheck.measure.PingHandler;
+import com.netcheck.measure.TransferGate;
 import com.netcheck.measure.UploadHandler;
 import com.sun.net.httpserver.Filter;
 import com.sun.net.httpserver.HttpContext;
@@ -47,15 +49,18 @@ public final class NetCheckServer implements AutoCloseable {
     }
 
     public static NetCheckServer start(ServerConfig config, ClientIpResolver ipResolver,
-                                       GeoLookup geoLookup, Payload payload) throws IOException {
+                                       GeoLookup geoLookup, Payload payload,
+                                       TransferLimiter downloads, TransferLimiter uploads) throws IOException {
         HttpServer http = HttpServer.create(new InetSocketAddress(config.port()), 0);
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         http.setExecutor(executor);
 
         JsonResponder json = new JsonResponder();
         api(http, "/api/ping", new PingHandler(), "GET", "HEAD");
-        api(http, "/api/download", new DownloadHandler(payload, config.maxDownloadBytes()), "GET");
-        api(http, "/api/upload", new UploadHandler(config.maxUploadBytes(), json), "POST");
+        api(http, "/api/download", new DownloadHandler(payload, config.maxDownloadBytes(),
+                new TransferGate(ipResolver, downloads, json)), "GET");
+        api(http, "/api/upload", new UploadHandler(config.maxUploadBytes(),
+                new TransferGate(ipResolver, uploads, json), json), "POST");
         api(http, "/api/info", new ConnectionInfoHandler(ipResolver, geoLookup, config.serverName(), json), "GET");
 
         HttpContext web = http.createContext("/", SimpleFileServer.createFileHandler(config.webRoot()));

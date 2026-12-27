@@ -23,10 +23,12 @@ public final class UploadHandler implements HttpHandler {
     private static final int NO_BODY = -1;
 
     private final long maxBytes;
+    private final TransferGate gate;
     private final JsonResponder json;
 
-    public UploadHandler(long maxBytes, JsonResponder json) {
+    public UploadHandler(long maxBytes, TransferGate gate, JsonResponder json) {
         this.maxBytes = maxBytes;
+        this.gate = gate;
         this.json = json;
     }
 
@@ -47,12 +49,18 @@ public final class UploadHandler implements HttpHandler {
                 exchange.sendResponseHeaders(PAYLOAD_TOO_LARGE, NO_BODY);
                 return;
             }
-            long received;
-            try (InputStream in = exchange.getRequestBody()) {
-                received = in.transferTo(OutputStream.nullOutputStream());
+            if (gate.admit(exchange, length.getAsLong())) {
+                receive(exchange);
             }
-            json.send(exchange, OK, Map.of("receivedBytes", received));
         }
+    }
+
+    private void receive(HttpExchange exchange) throws IOException {
+        long received;
+        try (InputStream in = exchange.getRequestBody()) {
+            received = in.transferTo(OutputStream.nullOutputStream());
+        }
+        json.send(exchange, OK, Map.of("receivedBytes", received));
     }
 
     private static OptionalLong parseLength(String header) {

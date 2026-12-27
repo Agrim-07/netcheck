@@ -1,4 +1,4 @@
-import { toMbps } from './stats.js';
+import { isSteady, toMbps } from './stats.js';
 
 /**
  * Counts bytes moved and samples the speed at a fixed rate.
@@ -25,6 +25,11 @@ export class ThroughputMeter {
 
   get totalBytes() {
     return this.#bytes;
+  }
+
+  /** True once the speed after the warm-up has settled, so the transfer can stop early. */
+  get steady() {
+    return isSteady(this.#samples.filter((sample) => sample.atMs > this.#warmupMs).map((sample) => sample.mbps));
   }
 
   start() {

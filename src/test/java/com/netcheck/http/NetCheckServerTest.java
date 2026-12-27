@@ -3,6 +3,7 @@ package com.netcheck.http;
 import com.netcheck.config.ServerConfig;
 import com.netcheck.info.DirectClientIpResolver;
 import com.netcheck.info.GeoInfo;
+import com.netcheck.limit.BudgetTransferLimiter;
 import com.netcheck.measure.RandomPayload;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Optional;
 import java.util.SplittableRandom;
 
@@ -26,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class NetCheckServerTest {
 
     private static final long LIMIT = 1_000_000;
+    private static final long BUDGET = 1_500_000;
 
     @TempDir
     Path web;
@@ -38,10 +41,12 @@ class NetCheckServerTest {
         Files.writeString(web.resolve("index.html"), "<!doctype html><title>t</title>");
         Files.createDirectories(web.resolve("js"));
         Files.writeString(web.resolve("js/main.js"), "export {};");
-        ServerConfig config = new ServerConfig(0, web, false, true, "Test box", LIMIT, LIMIT);
+        ServerConfig config = new ServerConfig(0, web, false, true, "Test box", LIMIT, LIMIT, BUDGET, BUDGET);
         server = NetCheckServer.start(config, new DirectClientIpResolver(),
                 ip -> Optional.of(new GeoInfo("Example ISP", "Dehradun", "IN")),
-                new RandomPayload(1024, new SplittableRandom(7)));
+                new RandomPayload(1024, new SplittableRandom(7)),
+                new BudgetTransferLimiter(BUDGET, BUDGET * 10, Clock.systemUTC()),
+                new BudgetTransferLimiter(BUDGET, Long.MAX_VALUE, Clock.systemUTC()));
     }
 
     @AfterEach
@@ -70,6 +75,17 @@ class NetCheckServerTest {
         assertEquals(400, send(get("/api/download?bytes=" + (LIMIT + 1)), HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(400, send(get("/api/download?bytes=lots"), HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(400, send(get("/api/download"), HttpResponse.BodyHandlers.discarding()).statusCode());
+    }
+
+    @Test
+    void downloadAnswers429OnceTheClientBudgetIsUsedUp() throws Exception {
+        assertEquals(200, send(get("/api/download?bytes=" + LIMIT), HttpResponse.BodyHandlers.discarding()).statusCode());
+
+        HttpResponse<String> refused = send(get("/api/download?bytes=" + LIMIT), HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(429, refused.statusCode());
+        assertTrue(refused.headers().firstValue("Retry-After").isPresent());
+        assertTrue(refused.body().contains("\"limit\":\"client\""), refused.body());
     }
 
     @Test

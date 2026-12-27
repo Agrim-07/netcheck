@@ -25,3 +25,15 @@ export function toMbps(bytes, milliseconds) {
 export function percent(part, whole) {
   return whole > 0 ? (part / whole) * 100 : 0;
 }
+
+/**
+ * True once the last `window` values and the `window` before them average within `tolerance`
+ * of each other. More samples would then hardly change the result.
+ */
+export function isSteady(values, { window = 5, tolerance = 0.05 } = {}) {
+  if (values.length < window * 2) return false;
+  const mean = (list) => list.reduce((total, value) => total + value, 0) / list.length;
+  const latest = mean(values.slice(-window));
+  const earlier = mean(values.slice(-window * 2, -window));
+  return earlier > 0 && Math.abs(latest - earlier) / earlier <= tolerance;
+}
