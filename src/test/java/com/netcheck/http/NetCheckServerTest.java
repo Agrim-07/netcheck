@@ -10,11 +10,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -29,6 +33,7 @@ class NetCheckServerTest {
 
     private static final long LIMIT = 1_000_000;
     private static final long BUDGET = 1_500_000;
+    private static final int REPLY_TIMEOUT_MS = 5_000;
 
     @TempDir
     Path web;
@@ -98,12 +103,19 @@ class NetCheckServerTest {
         assertEquals("{\"receivedBytes\":3000}", response.body());
     }
 
+    /** Sends the headers only. A client still busy sending a body can miss the reply when the server hangs up. */
     @Test
-    void uploadRefusesBodiesOverTheLimit() throws Exception {
-        HttpRequest request = request("/api/upload")
-                .POST(HttpRequest.BodyPublishers.ofByteArray(new byte[(int) LIMIT + 1])).build();
+    void uploadRefusesBodiesOverTheLimitBeforeReadingThem() throws Exception {
+        try (Socket socket = new Socket("127.0.0.1", server.port())) {
+            socket.setSoTimeout(REPLY_TIMEOUT_MS);
+            String headers = "POST /api/upload HTTP/1.1\r\nHost: localhost\r\nContent-Length: " + (LIMIT + 1) + "\r\n\r\n";
+            socket.getOutputStream().write(headers.getBytes(StandardCharsets.US_ASCII));
 
-        assertEquals(413, send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+            String statusLine = new BufferedReader(
+                    new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII)).readLine();
+
+            assertTrue(statusLine.startsWith("HTTP/1.1 413"), statusLine);
+        }
     }
 
     @Test
