@@ -20,8 +20,9 @@ export class SpeedTestApi {
     return `${this.#base}/download?bytes=${Math.round(bytes)}`;
   }
 
-  uploadUrl() {
-    return `${this.#base}/upload`;
+  /** Settles when the server has received the whole body and replied. */
+  upload(body, signal) {
+    return fetch(`${this.#base}/upload`, { method: 'POST', body, cache: 'no-store', signal });
   }
 
   async connectionInfo() {

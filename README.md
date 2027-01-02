@@ -93,8 +93,10 @@ turn it off; the page then shows the IP only. Local addresses are never looked u
 - **Download:** 4 connections at once. The first second is left out of the result because connections
   start slowly. The test stops as soon as the speed is steady (two seconds in a row within 5% of each
   other), and at the latest after 8 seconds or 150 MB.
-- **Upload:** 3 connections at once with the same rule, up to 8 seconds or 100 MB, sending random data
-  so nothing on the way can compress it.
+- **Upload:** 4 streams at once with the same rule, up to 8 seconds or 100 MB, sending random data so
+  nothing on the way can compress it. Data goes out in pieces of 64 KB to 4 MB, and a piece counts
+  only when the server has confirmed it. The browser's own upload progress is not used, because it
+  also counts data that is still waiting in a buffer.
 - **Packet loss:** 200 small test packets, 4 at a time. A packet that has not come back within
   2 seconds counts as lost.
 
